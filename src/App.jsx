@@ -38,7 +38,7 @@ const LOADING_STEPS = [
   "PROFILE READY — INITIALIZING",
 ];
 
-const RATE_LIMIT_MESSAGE = "RATE LIMIT HIT — Add a GitHub token in .env or wait 60 minutes";
+const RATE_LIMIT_MESSAGE = "GitHub rate limit reached. Please try again later.";
 const FOUNDER_HANDLE = "aanishnithin07";
 const TORVALDS_HANDLE = "torvalds";
 const FOOTER_TAGLINES = [
@@ -80,18 +80,19 @@ const GITMAP_GEOCODE_CACHE = new Map();
 const GITMAP_INSIGHT_CACHE = new Map();
 const COMMIT_LINGUISTICS_CACHE = new Map();
 const NEWSPAPER_AI_CACHE = new Map();
-const GITHUB_API_BASE = "https://api.github.com";
-const GITHUB_TOKEN = String(import.meta.env.VITE_GITHUB_TOKEN || "").trim();
 const GITHUB_API_HEADERS = {
   Accept: "application/vnd.github+json",
-  ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
 };
+
+function githubApiUrl(path) {
+  return `${resolveBackendApiBase()}/api/github${path}`;
+}
 
 const getGitHubErrorMessage = (status, username) => {
   switch (status) {
     case 404: return `Developer "${username}" not found. Check the username and try again.`;
-    case 403: return "GitHub rate limit reached. Add a GITHUB_TOKEN to .env or wait 60 minutes.";
-    case 401: return "GitHub token is invalid. Check your VITE_GITHUB_TOKEN in .env.";
+    case 403: return RATE_LIMIT_MESSAGE;
+    case 401: return "GitHub authentication failed. Please try again later.";
     case 422: return "Invalid username format. GitHub usernames can only contain letters, numbers, and hyphens.";
     case 500: return "GitHub is having issues. Try again in a few minutes.";
     default: return `GitHub returned an unexpected error (${status}). Try again.`;
@@ -100,13 +101,14 @@ const getGitHubErrorMessage = (status, username) => {
 
 function isGithubRateLimitResponse(response) {
   if (!response) return false;
+  if (response.status === 429) return true;
   if (response.status !== 403) return false;
   return String(response.headers?.get("x-ratelimit-remaining") || "") === "0";
 }
 
 async function fetchGithubJson(path, { notFoundMessage = "GitHub resource not found." } = {}) {
   const normalizedPath = String(path || "").startsWith("/") ? String(path) : `/${String(path || "")}`;
-  const response = await fetch(`${GITHUB_API_BASE}${normalizedPath}`, {
+  const response = await fetch(githubApiUrl(normalizedPath), {
     headers: GITHUB_API_HEADERS,
   });
 
@@ -2980,7 +2982,7 @@ async function fetchReadmeFallbackCommitSample(username, repos) {
     if (!repoName) continue;
 
     for (const readmePath of readmeCandidates) {
-      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(safeUsername)}/${encodeURIComponent(repoName)}/commits?path=${encodeURIComponent(readmePath)}&per_page=1`;
+      const apiUrl = githubApiUrl(`/repos/${encodeURIComponent(safeUsername)}/${encodeURIComponent(repoName)}/commits?path=${encodeURIComponent(readmePath)}&per_page=1`);
 
       try {
         const response = await fetch(apiUrl, { headers: GITHUB_API_HEADERS });

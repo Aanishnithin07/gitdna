@@ -54,6 +54,12 @@ GitDNA turns public GitHub activity into behavioral intelligence. It analyzes pa
 
 ## Contributing
 
+GitHub credentials belong on the backend. For local development, set
+`GITHUB_TOKEN` in `backend/.env`; on Vercel, set it in the project's environment
+variables and redeploy. Browser requests use `/api/github` to fetch public data
+through the backend. Do not set `VITE_GITHUB_TOKEN`: Vite embeds `VITE_` values
+in public JavaScript bundles.
+
 GitDNA is open source. PRs welcome.
 
 - Open issues: https://github.com/Aanishnithin07/gitdna/issues

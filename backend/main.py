@@ -264,6 +264,12 @@ async def health():
     }
 
 
+@app.get("/api/github/{path:path}")
+@limiter.limit("120/minute")
+async def github_public_data(request: Request, path: str):
+    return await analyzer.public_data(path, request.query_params)
+
+
 @app.get("/api/analyze/{username}")
 @limiter.limit("10/minute")
 async def analyze_profile(request: Request, username: str):
