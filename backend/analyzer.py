@@ -5,6 +5,7 @@ from typing import Any
 
 import httpx
 from fastapi import HTTPException
+from github_proxy import public_github_request
 
 
 class GitHubAnalyzer:
@@ -24,6 +25,9 @@ class GitHubAnalyzer:
 
     async def close(self) -> None:
         await self._client.aclose()
+
+    async def public_data(self, path: str, query):
+        return await public_github_request(self._client, path, query)
 
     async def _get_json(self, url: str, not_found_message: str) -> Any:
         try:

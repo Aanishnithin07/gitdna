@@ -37,3 +37,6 @@ backend/.env.*
 # Python serverless function cache
 __pycache__/
 *.pyc
+
+.vercel/
+.venv/
